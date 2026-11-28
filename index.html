@@ -1,0 +1,783 @@
+<!DOCTYPE html>
+<html lang="zh-TW" data-theme="nordic">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>UniQuest 學霸戰情室｜課業負荷量化 × 記憶排程系統</title>
+<style>
+  :root[data-theme="nordic"] {
+    --bg: #f4f6f3; --surface: #ffffff; --surface2: #eef2ec; --border: #d8e0d5;
+    --text: #1e2923; --muted: #5c6e64; --primary: #2d6a4f; --primary-fg: #ffffff;
+    --accent: #40916c; --emerald: #10b981; --amber: #f59e0b; --coral: #ef4444;
+    --shadow: 0 4px 16px rgba(30,41,35,0.06);
+  }
+  :root[data-theme="cyber"] {
+    --bg: #0b0f19; --surface: #131b2e; --surface2: #1b2640; --border: #283a5e;
+    --text: #e2e8f0; --muted: #8b9dc3; --primary: #06b6d4; --primary-fg: #06131f;
+    --accent: #8b5cf6; --emerald: #10b981; --amber: #fbbf24; --coral: #f43f5e;
+    --shadow: 0 4px 20px rgba(6,182,212,0.12);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", "Microsoft JhengHei", sans-serif; }
+  body { background: var(--bg); color: var(--text); transition: background 0.12s, color 0.12s; padding-bottom: 48px; line-height: 1.5; }
+  .container { max-width: 1160px; margin: 0 auto; padding: 0 16px; }
+  header { background: var(--surface); border-bottom: 1px solid var(--border); padding: 14px 0; position: sticky; top: 0; z-index: 50; box-shadow: var(--shadow); }
+  .header-inner { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
+  .brand h1 { font-size: 1.25rem; font-weight: 800; display: flex; align-items: center; gap: 8px; }
+  .brand p { font-size: 0.78rem; color: var(--muted); }
+  .top-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  button { cursor: pointer; border: 1px solid var(--border); background: var(--surface2); color: var(--text); padding: 7px 13px; border-radius: 8px; font-size: 0.85rem; font-weight: 600; transition: all 0.15s; }
+  button:hover { opacity: 0.92; transform: translateY(-1px); }
+  button.primary { background: var(--primary); color: var(--primary-fg); border-color: var(--primary); }
+  button.danger { color: var(--coral); border-color: var(--coral); background: transparent; }
+  .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0; }
+  .tab-btn { padding: 9px 15px; border-radius: 10px; background: var(--surface); font-size: 0.88rem; }
+  .tab-btn.active { background: var(--primary); color: var(--primary-fg); border-color: var(--primary); box-shadow: var(--shadow); }
+  .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 18px; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 18px; box-shadow: var(--shadow); }
+  .kpi-val { font-size: 1.65rem; font-weight: 800; margin-top: 4px; color: var(--primary); }
+  .kpi-label { font-size: 0.8rem; color: var(--muted); }
+  .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px; }
+  .grid-courses { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 14px; margin-top: 14px; }
+  .form-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  input, select { background: var(--surface2); color: var(--text); border: 1px solid var(--border); padding: 8px 10px; border-radius: 8px; font-size: 0.86rem; flex: 1; min-width: 110px; }
+  .badge { display: inline-block; padding: 3px 9px; border-radius: 99px; font-size: 0.74rem; font-weight: 700; }
+  .b-emerald { background: rgba(16,185,129,0.16); color: var(--emerald); }
+  .b-amber { background: rgba(245,158,11,0.18); color: var(--amber); }
+  .b-coral { background: rgba(239,68,68,0.18); color: var(--coral); }
+  .progress-wrap { width: 100%; height: 8px; background: var(--surface2); border-radius: 99px; overflow: hidden; margin: 6px 0; }
+  .progress-bar { height: 100%; transition: width 0.3s; border-radius: 99px; }
+  .view { display: none; }
+  .view.active { display: block; }
+  .chapter-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 12px; background: var(--surface2); border-radius: 10px; margin-top: 8px; flex-wrap: wrap; }
+  .timer-box { text-align: center; padding: 24px 12px; }
+  .timer-digits { font-size: 3.8rem; font-weight: 800; letter-spacing: 2px; color: var(--primary); margin: 12px 0; font-variant-numeric: tabular-nums; }
+  .log-item { font-size: 0.83rem; padding: 8px 10px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; gap: 8px; }
+  .toast { position: fixed; bottom: 20px; right: 20px; background: var(--primary); color: var(--primary-fg); padding: 10px 18px; border-radius: 10px; font-weight: 700; font-size: 0.86rem; opacity: 0; pointer-events: none; transition: opacity 0.25s; z-index: 100; box-shadow: var(--shadow); }
+  .toast.show { opacity: 1; }
+  svg { width: 100%; height: auto; display: block; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="container header-inner">
+    <div class="brand">
+      <h1>⚡ UniQuest 學霸戰情室</h1>
+      <p>大學生課業負荷量化 × 艾賓浩斯記憶排程 × RPG 專注養成系統（單檔零依賴 PWA 架構）</p>
+    </div>
+    <div class="top-actions">
+      <button onclick="toggleTheme()" id="themeBtn">🌓 主題：晨曦圖書館</button>
+      <button onclick="undoLastAction()">↩️ 撤銷上一步 (Undo)</button>
+      <button onclick="resetDemoData()">🎲 重載期中考模擬數據</button>
+    </div>
+  </div>
+</header>
+
+<div class="container">
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('matrix', this)">📋 1. 課程矩陣總覽</button>
+    <button class="tab-btn" onclick="switchTab('memory', this)">🧠 2. 艾賓浩斯記憶板</button>
+    <button class="tab-btn" onclick="switchTab('analytics', this)">📊 3. 統計與四象限分析</button>
+    <button class="tab-btn" onclick="switchTab('pomodoro', this)">⏱️ 4. 沉浸番茄鐘與白噪音</button>
+    <button class="tab-btn" onclick="switchTab('dossier', this)">🛡️ 5. RPG 六維能力卡</button>
+    <button class="tab-btn" onclick="switchTab('roulette', this)">🎡 6. 權重轉盤與備份中心</button>
+  </div>
+
+  <div class="kpi-grid" id="kpiStrip"></div>
+
+  <!-- View 1: Course Matrix -->
+  <section id="view-matrix" class="view active">
+    <div class="card">
+      <h3>➕ 新增修課科目與考前指標</h3>
+      <div class="form-row">
+        <input id="cName" placeholder="科目名稱（例：電磁學）">
+        <select id="cCredits">
+          <option value="3">3 學分</option>
+          <option value="4">4 學分</option>
+          <option value="2">2 學分</option>
+          <option value="1">1 學分</option>
+        </select>
+        <input id="cDays" type="number" min="1" max="60" value="7" placeholder="考前倒數天數">
+        <select id="cDiff">
+          <option value="5">難度 5 (極硬核)</option>
+          <option value="4">難度 4 (偏難)</option>
+          <option value="3" selected>難度 3 (適中)</option>
+          <option value="2">難度 2 (輕鬆)</option>
+          <option value="1">難度 1 (入門)</option>
+        </select>
+        <button class="primary" onclick="addCourse()">新增科目</button>
+      </div>
+    </div>
+    <div class="grid-courses" id="courseGrid"></div>
+  </section>
+
+  <!-- View 2: Ebbinghaus Memory Matrix -->
+  <section id="view-memory" class="view">
+    <div class="card" style="margin-bottom:16px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+      <div>
+        <h3>🧠 艾賓浩斯記憶留存率追蹤矩陣</h3>
+        <p style="font-size:0.83rem; color:var(--muted);">公式：R(t) = 100 · exp(-Δt / (24 · 1.8^n))｜翠綠 ≥75% 穩固、琥珀 45~74% 預警、珊瑚紅 &lt;45% 急需搶救</p>
+      </div>
+      <button class="primary" onclick="simulateTimePass(12)">⏩ 模擬時間快轉 +12 小時（測試記憶衰減）</button>
+    </div>
+    <div id="memoryList" class="card"></div>
+  </section>
+
+  <!-- View 3: Analytics -->
+  <section id="view-analytics" class="view">
+    <div class="grid-2">
+      <div class="card">
+        <h3>🎯 緊急度 × 學分難度權重 四象限分析圖</h3>
+        <p style="font-size:0.8rem; color:var(--muted); margin-bottom:8px;">X 軸：考前緊迫度｜Y 軸：學分×難度負荷｜氣泡大小：搶救優先級</p>
+        <div id="quadrantChart"></div>
+      </div>
+      <div class="card">
+        <h3>📊 各科累積專注分鐘數與五數綜合統計</h3>
+        <div id="barChart"></div>
+        <div id="statsSummary" style="margin-top:12px; font-size:0.84rem; background:var(--surface2); padding:12px; border-radius:10px;"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- View 4: Pomodoro & Web Audio -->
+  <section id="view-pomodoro" class="view">
+    <div class="grid-2">
+      <div class="card timer-box">
+        <h3>⏱️ 沉浸式專注番茄鐘座艙</h3>
+        <div class="form-row" style="justify-content:center; margin-top:12px;">
+          <select id="pomoCourse" style="max-width:220px;"></select>
+          <select id="pomoMode" onchange="changePomoDuration()" style="max-width:190px;">
+            <option value="25">標準番茄 (25 分鐘)</option>
+            <option value="50">深度心流 (50 分鐘)</option>
+            <option value="1">快速體驗測試 (1 分鐘)</option>
+          </select>
+        </div>
+        <div class="timer-digits" id="timerDisplay">25:00</div>
+        <div style="display:flex; justify-content:center; gap:10px; flex-wrap:wrap;">
+          <button class="primary" onclick="toggleTimer()" id="startPomoBtn">▶ 開始專注</button>
+          <button onclick="resetTimer()">🔄 重置</button>
+          <button onclick="completePomoEarly()">⚡ 立即結算本輪專注 (+XP)</button>
+        </div>
+      </div>
+      <div class="card">
+        <h3>🎧 零依賴 Web Audio 原生合成白噪音引擎</h3>
+        <p style="font-size:0.83rem; color:var(--muted); margin:6px 0 14px;">不依賴外部 MP3 音檔，直接透過瀏覽器即時聲學濾波合成環境音，阻絕宿舍噪音干擾。</p>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:16px;">
+          <button id="noise-off" class="primary" onclick="setNoise('off')">🔇 關閉環境音</button>
+          <button id="noise-rain" onclick="setNoise('rain')">🌧️ 柔和雨聲濾波</button>
+          <button id="noise-space" onclick="setNoise('space')">🚀 深空低頻棕噪音</button>
+        </div>
+        <label style="font-size:0.84rem; color:var(--muted);">音量調節：<input type="range" id="noiseVol" min="1" max="100" value="35" oninput="updateVolume(this.value)" style="vertical-align:middle; max-width:200px;"></label>
+        <div style="margin-top:18px; padding:12px; background:var(--surface2); border-radius:10px; font-size:0.83rem;">
+          <strong>💡 專注計分規則：</strong>每完成一輪專注，自動累加該科目專注分鐘數、角色經驗值 +50 XP，並同步寫入歷史事件流。
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- View 5: RPG Dossier -->
+  <section id="view-dossier" class="view">
+    <div class="grid-2">
+      <div class="card" style="text-align:center;">
+        <span class="badge b-emerald" id="rpgRankBadge" style="font-size:0.9rem; padding:5px 14px;">段位評級：A 級戰術學霸</span>
+        <h2 style="margin:10px 0 4px;" id="rpgTitle">Lv.5 數位戰術指揮官</h2>
+        <p style="font-size:0.84rem; color:var(--muted);" id="rpgXpText">總經驗值：460 XP</p>
+        <div class="progress-wrap" style="max-width:320px; margin:10px auto 16px;"><div class="progress-bar" id="rpgXpBar" style="background:var(--primary); width:60%;"></div></div>
+        <div id="radarSvgWrap" style="max-width:360px; margin:0 auto;"></div>
+      </div>
+      <div class="card">
+        <h3>🧬 六維能力指標拆解與 AI 戰術建議</h3>
+        <div id="radarMetricsList" style="margin-top:12px;"></div>
+        <div id="aiAdviceBox" style="margin-top:16px; padding:14px; border-left:4px solid var(--primary); background:var(--surface2); border-radius:8px; font-size:0.86rem;"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- View 6: Weighted Roulette & Backup -->
+  <section id="view-roulette" class="view">
+    <div class="grid-2">
+      <div class="card" style="text-align:center;">
+        <h3>🎡 「現在先讀哪科？」動態權重物理轉盤</h3>
+        <p style="font-size:0.82rem; color:var(--muted); margin-bottom:10px;">扇形面積依各科「搶救優先級指數 P_i」自動加權分配，解決考前選擇困難！</p>
+        <canvas id="wheelCanvas" width="600" height="600" style="width:280px; height:280px; margin:0 auto; display:block;"></canvas>
+        <button class="primary" style="margin-top:12px; padding:10px 22px;" onclick="spinWheel()">🎯 啟動權重抽籤破冰</button>
+        <div id="wheelResult" style="margin-top:12px; font-weight:700; min-height:28px; color:var(--primary);"></div>
+      </div>
+      <div class="card">
+        <h3>📜 歷史事件流與 LocalStorage 備份中心</h3>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; margin:10px 0 14px;">
+          <button onclick="exportCSV()">📥 匯出 CSV 統計報表</button>
+          <button onclick="exportJSON()">💾 匯出 JSON 備份檔</button>
+          <button onclick="document.getElementById('importFile').click()">📂 匯入 JSON</button>
+          <input type="file" id="importFile" accept=".json" style="display:none" onchange="importJSON(event)">
+        </div>
+        <div id="eventLogBox" style="max-height:270px; overflow-y:auto; border:1px solid var(--border); border-radius:10px; padding:6px;"></div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="toast" id="toast">已更新</div>
+
+<script>
+const STORAGE_KEY = 'uniquest_v1_state';
+let historyStack = [];
+let state = null;
+
+function getDemoState() {
+  const now = Date.now();
+  const h = 3600 * 1000;
+  return {
+    theme: 'nordic',
+    xp: 460,
+    courses: [
+      { id: 'c1', name: '電子學 (一)', credits: 3, examDays: 3, diff: 5, focusMins: 145, chapters: [
+        { id: 'ch1', title: 'Ch3 二極體非線性電路分析', lastReview: now - 38 * h, reviews: 1 },
+        { id: 'ch2', title: 'Ch4 BJT 直流偏壓與小訊號模型', lastReview: now - 52 * h, reviews: 0 }
+      ]},
+      { id: 'c2', name: '工程數學', credits: 3, examDays: 5, diff: 5, focusMins: 120, chapters: [
+        { id: 'ch3', title: 'Ch2 二階常微分方程求解', lastReview: now - 16 * h, reviews: 2 },
+        { id: 'ch4', title: 'Ch5 拉普拉斯轉換與摺積', lastReview: now - 44 * h, reviews: 1 }
+      ]},
+      { id: 'c3', name: '數位邏輯設計', credits: 3, examDays: 9, diff: 3, focusMins: 95, chapters: [
+        { id: 'ch5', title: 'Ch4 卡諾圖化簡與組合邏輯', lastReview: now - 8 * h, reviews: 3 }
+      ]},
+      { id: 'c4', name: '資料結構與演算法', credits: 3, examDays: 6, diff: 4, focusMins: 160, chapters: [
+        { id: 'ch6', title: 'Ch6 紅黑樹與 AVL 平衡樹', lastReview: now - 29 * h, reviews: 1 },
+        { id: 'ch7', title: 'Ch8 圖論最短路徑 Dijkstra', lastReview: now - 6 * h, reviews: 2 }
+      ]},
+      { id: 'c5', name: '科技英文寫作', credits: 2, examDays: 14, diff: 2, focusMins: 50, chapters: [
+        { id: 'ch8', title: 'Unit 3 摘要與文獻回顧句型', lastReview: now - 12 * h, reviews: 2 }
+      ]}
+    ],
+    logs: [
+      { time: new Date(now - 2 * h).toLocaleTimeString('zh-TW', {hour:'2-digit', minute:'2-digit'}), msg: '完成複習：資料結構 Ch8 圖論最短路徑 (+30 XP)' },
+      { time: new Date(now - 5 * h).toLocaleTimeString('zh-TW', {hour:'2-digit', minute:'2-digit'}), msg: '番茄鐘結算：電子學 (一) 專注 +25 分鐘 (+50 XP)' },
+      { time: new Date(now - 9 * h).toLocaleTimeString('zh-TW', {hour:'2-digit', minute:'2-digit'}), msg: '權重轉盤抽出破冰任務：工程數學' }
+    ]
+  };
+}
+
+function calcRetention(ch) {
+  const dtHours = Math.max(0, (Date.now() - ch.lastReview) / 3600000);
+  const stability = 24 * Math.pow(1.8, ch.reviews);
+  return Math.min(100, Math.max(5, Math.round(100 * Math.exp(-dtHours / stability))));
+}
+
+function calcCourseRetention(c) {
+  if (!c.chapters.length) return 75;
+  return Math.round(c.chapters.reduce((s, ch) => s + calcRetention(ch), 0) / c.chapters.length);
+}
+
+function calcPriority(c) {
+  const ret = calcCourseRetention(c);
+  const urgency = 100 / (c.examDays + 1);
+  const weight = c.credits * c.diff;
+  const gap = (100 - ret) / 25 + 1;
+  return Math.round(urgency * 0.45 + weight * 2.8 + gap * 8);
+}
+
+function saveState(pushUndo = true, toastMsg = '') {
+  if (pushUndo && state) {
+    historyStack.push(JSON.stringify(state));
+    if (historyStack.length > 15) historyStack.shift();
+  }
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  if (toastMsg) showToast(toastMsg);
+  renderAll();
+}
+
+function addLog(msg) {
+  const t = new Date().toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  state.logs.unshift({ time: t, msg });
+  if (state.logs.length > 40) state.logs.pop();
+}
+
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  if (navigator.vibrate) navigator.vibrate(25);
+  setTimeout(() => el.classList.remove('show'), 2100);
+}
+
+function undoLastAction() {
+  if (!historyStack.length) return showToast('目前沒有可撤銷的上一步紀錄');
+  state = JSON.parse(historyStack.pop());
+  document.documentElement.setAttribute('data-theme', state.theme);
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  showToast('↩️ 已成功撤銷上一步操作！');
+  renderAll();
+}
+
+function resetDemoData() {
+  historyStack.push(JSON.stringify(state));
+  const curTheme = state ? state.theme : 'nordic';
+  state = getDemoState();
+  state.theme = curTheme;
+  saveState(false, '🎲 已重載期中考模擬數據！');
+}
+
+function toggleTheme() {
+  state.theme = state.theme === 'nordic' ? 'cyber' : 'nordic';
+  document.documentElement.setAttribute('data-theme', state.theme);
+  saveState(false, state.theme === 'cyber' ? '⚡ 已切換至：賽博電競戰術艙' : '🌿 已切換至：晨曦圖書館');
+}
+
+function switchTab(name, btn) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.getElementById('view-' + name).classList.add('active');
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderAll();
+}
+
+function addCourse() {
+  const name = document.getElementById('cName').value.trim();
+  if (!name) return showToast('請輸入科目名稱');
+  historyStack.push(JSON.stringify(state));
+  const credits = +document.getElementById('cCredits').value;
+  const examDays = Math.max(1, +document.getElementById('cDays').value || 7);
+  const diff = +document.getElementById('cDiff').value;
+  state.courses.push({
+    id: 'c' + Date.now(), name, credits, examDays, diff, focusMins: 0,
+    chapters: [{ id: 'ch' + Date.now(), title: 'Ch1 核心觀念導論', lastReview: Date.now() - 20 * 3600000, reviews: 0 }]
+  });
+  document.getElementById('cName').value = '';
+  addLog(`新增科目：${name} (${credits}學分, 倒數${examDays}天)`);
+  saveState(false, `✅ 已新增「${name}」`);
+}
+
+function deleteCourse(id) {
+  historyStack.push(JSON.stringify(state));
+  const target = state.courses.find(c => c.id === id);
+  state.courses = state.courses.filter(c => c.id !== id);
+  if (target) addLog(`刪除科目：${target.name}`);
+  saveState(false, '已刪除科目（可按 Undo 復原）');
+}
+
+function addChapter(courseId) {
+  const input = document.getElementById('newCh-' + courseId);
+  const title = input.value.trim();
+  if (!title) return showToast('請輸入章節名稱');
+  historyStack.push(JSON.stringify(state));
+  const c = state.courses.find(x => x.id === courseId);
+  c.chapters.push({ id: 'ch' + Date.now(), title, lastReview: Date.now() - 18 * 3600000, reviews: 0 });
+  input.value = '';
+  addLog(`新增章節：${c.name} - ${title}`);
+  saveState(false, '➕ 已新增學習章節');
+}
+
+function quickFocus(courseId) {
+  historyStack.push(JSON.stringify(state));
+  const c = state.courses.find(x => x.id === courseId);
+  c.focusMins += 25;
+  state.xp += 50;
+  addLog(`快速專注衝刺：${c.name} +25 分鐘 (+50 XP)`);
+  saveState(false, `🔥 ${c.name} 專注 +25m / +50 XP！`);
+}
+
+function reviewChapter(courseId, chId) {
+  historyStack.push(JSON.stringify(state));
+  const c = state.courses.find(x => x.id === courseId);
+  const ch = c.chapters.find(x => x.id === chId);
+  ch.lastReview = Date.now();
+  ch.reviews += 1;
+  state.xp += 30;
+  addLog(`完成記憶複習：${c.name}「${ch.title}」第 ${ch.reviews} 次強化 (+30 XP)`);
+  saveState(false, '🧠 記憶留存率已回血至 100% (+30 XP)！');
+}
+
+function simulateTimePass(hours) {
+  historyStack.push(JSON.stringify(state));
+  const delta = hours * 3600000;
+  state.courses.forEach(c => c.chapters.forEach(ch => { ch.lastReview -= delta; }));
+  addLog(`模擬時間推進 +${hours} 小時，重新計算全站艾賓浩斯衰減率`);
+  saveState(false, `⏩ 已模擬時間經過 +${hours} 小時！`);
+}
+
+function badgeForRet(r) {
+  if (r >= 75) return `<span class="badge b-emerald">穩固 ${r}%</span>`;
+  if (r >= 45) return `<span class="badge b-amber">預警 ${r}%</span>`;
+  return `<span class="badge b-coral">搶救 ${r}%</span>`;
+}
+function colorForRet(r) { return r >= 75 ? 'var(--emerald)' : (r >= 45 ? 'var(--amber)' : 'var(--coral)'); }
+
+function renderKPIs() {
+  const totalCredits = state.courses.reduce((s, c) => s + c.credits, 0);
+  const totalFocus = state.courses.reduce((s, c) => s + c.focusMins, 0);
+  const avgRet = state.courses.length ? Math.round(state.courses.reduce((s, c) => s + calcCourseRetention(c), 0) / state.courses.length) : 0;
+  const sorted = [...state.courses].sort((a, b) => calcPriority(b) - calcPriority(a));
+  const topDanger = sorted[0] ? `${sorted[0].name} (P=${calcPriority(sorted[0])})` : '無科目';
+  document.getElementById('themeBtn').textContent = state.theme === 'cyber' ? '🌓 主題：賽博戰術艙' : '🌓 主題：晨曦圖書館';
+  document.getElementById('kpiStrip').innerHTML = `
+    <div class="card"><div class="kpi-label">本學期追蹤總學分 / 科目數</div><div class="kpi-val">${totalCredits} 學分 <span style="font-size:0.9rem;color:var(--muted);">(${state.courses.length} 科)</span></div></div>
+    <div class="card"><div class="kpi-label">全站平均艾賓浩斯記憶留存率</div><div class="kpi-val" style="color:${colorForRet(avgRet)}">${avgRet}%</div></div>
+    <div class="card"><div class="kpi-label">累積有效專注時數</div><div class="kpi-val">${totalFocus} 分鐘</div></div>
+    <div class="card"><div class="kpi-label">頭號優先搶救科目</div><div class="kpi-val" style="font-size:1.15rem; margin-top:10px; color:var(--coral);">${topDanger}</div></div>
+  `;
+}
+
+function renderMatrix() {
+  const sorted = [...state.courses].sort((a, b) => calcPriority(b) - calcPriority(a));
+  const el = document.getElementById('courseGrid');
+  if (!sorted.length) { el.innerHTML = `<div class="card">尚無科目，請由上方新增或點擊「重載期中考模擬數據」。</div>`; return; }
+  el.innerHTML = sorted.map(c => {
+    const ret = calcCourseRetention(c);
+    const pri = calcPriority(c);
+    const pBadge = pri >= 55 ? 'b-coral' : (pri >= 40 ? 'b-amber' : 'b-emerald');
+    return `
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
+          <div>
+            <h3 style="font-size:1.08rem;">${c.name}</h3>
+            <span style="font-size:0.78rem; color:var(--muted);">${c.credits} 學分 ｜ 難度 ${'★'.repeat(c.diff)} ｜ 考前 ${c.examDays} 天</span>
+          </div>
+          <span class="badge ${pBadge}">優先指數 ${pri}</span>
+        </div>
+        <div style="margin:10px 0;">
+          <div style="display:flex; justify-content:space-between; font-size:0.8rem;">
+            <span>平均記憶留存率：${ret}%</span><span>專注：${c.focusMins}m</span>
+          </div>
+          <div class="progress-wrap"><div class="progress-bar" style="width:${ret}%; background:${colorForRet(ret)}"></div></div>
+        </div>
+        <div style="font-size:0.8rem; color:var(--muted); margin-bottom:6px;">收錄章節 (${c.chapters.length})：${c.chapters.map(ch => ch.title.split(' ')[0]).join('、') || '無'}</div>
+        <div class="form-row" style="margin-bottom:8px;">
+          <input id="newCh-${c.id}" placeholder="新增章節名稱..." style="padding:5px 8px; font-size:0.8rem;">
+          <button onclick="addChapter('${c.id}')" style="padding:5px 10px; font-size:0.8rem;">+章節</button>
+        </div>
+        <div style="display:flex; justify-content:space-between; gap:6px;">
+          <button class="primary" onclick="quickFocus('${c.id}')" style="flex:1;">⚡ +25m 快速專注</button>
+          <button class="danger" onclick="deleteCourse('${c.id}')">刪除</button>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+function renderMemory() {
+  const rows = [];
+  state.courses.forEach(c => c.chapters.forEach(ch => {
+    rows.push({ c, ch, ret: calcRetention(ch), hrs: Math.round((Date.now() - ch.lastReview) / 3600000) });
+  }));
+  rows.sort((a, b) => a.ret - b.ret);
+  const el = document.getElementById('memoryList');
+  if (!rows.length) { el.innerHTML = '尚無章節資料'; return; }
+  el.innerHTML = rows.map(({ c, ch, ret, hrs }) => `
+    <div class="chapter-row">
+      <div style="flex:1; min-width:220px;">
+        <strong>[${c.name}] ${ch.title}</strong>
+        <div style="font-size:0.78rem; color:var(--muted);">距上次複習：${hrs} 小時 ｜ 已強化複習：${ch.reviews} 次</div>
+        <div class="progress-wrap" style="max-width:340px;"><div class="progress-bar" style="width:${ret}%; background:${colorForRet(ret)}"></div></div>
+      </div>
+      <div style="display:flex; align-items:center; gap:10px;">
+        ${badgeForRet(ret)}
+        <button class="primary" onclick="reviewChapter('${c.id}','${ch.id}')">✅ 完成複習 (回血)</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function renderAnalytics() {
+  const w = 440, h = 300, pad = 42;
+  const strokeCol = state.theme === 'cyber' ? '#334155' : '#cbd5e1';
+  const txtCol = state.theme === 'cyber' ? '#94a3b8' : '#475569';
+  const priCol = state.theme === 'cyber' ? '#06b6d4' : '#2d6a4f';
+  let circles = '';
+  state.courses.forEach(c => {
+    const urg = Math.min(95, Math.max(8, 105 - c.examDays * 6));
+    const load = Math.min(95, Math.max(12, (c.credits * c.diff) * 4.6));
+    const x = pad + (urg / 100) * (w - pad * 2);
+    const y = h - pad - (load / 100) * (h - pad * 2);
+    const r = Math.max(9, Math.min(22, calcPriority(c) * 0.28));
+    const col = urg >= 50 && load >= 50 ? '#ef4444' : (load >= 50 ? '#f59e0b' : '#10b981');
+    circles += `<circle cx="${x}" cy="${y}" r="${r}" fill="${col}" fill-opacity="0.72" stroke="${col}" stroke-width="2"/>
+                <text x="${x}" y="${y - r - 5}" text-anchor="middle" font-size="11" fill="${txtCol}" font-weight="700">${c.name}</text>`;
+  });
+  document.getElementById('quadrantChart').innerHTML = `
+    <svg viewBox="0 0 ${w} ${h}">
+      <rect x="${pad}" y="${pad}" width="${w - pad*2}" height="${h - pad*2}" fill="none" stroke="${strokeCol}" stroke-width="1.5"/>
+      <line x1="${w/2}" y1="${pad}" x2="${w/2}" y2="${h-pad}" stroke="${strokeCol}" stroke-dasharray="4 4"/>
+      <line x1="${pad}" y1="${h/2}" x2="${w-pad}" y2="${h/2}" stroke="${strokeCol}" stroke-dasharray="4 4"/>
+      <text x="${w - pad - 8}" y="${pad + 16}" text-anchor="end" font-size="11" fill="#ef4444" font-weight="700">Q1 危機搶救區</text>
+      <text x="${pad + 8}" y="${pad + 16}" font-size="11" fill="#f59e0b" font-weight="700">Q2 提前深耕區</text>
+      <text x="${w - pad - 8}" y="${h - pad - 8}" text-anchor="end" font-size="11" fill="#10b981">Q3 考前速刷區</text>
+      <text x="${pad + 8}" y="${h - pad - 8}" font-size="11" fill="${txtCol}">Q4 穩健維持區</text>
+      <text x="${w/2}" y="${h - 10}" text-anchor="middle" font-size="11" fill="${txtCol}">考前緊迫度 →</text>
+      <text x="14" y="${h/2}" text-anchor="middle" font-size="11" fill="${txtCol}" transform="rotate(-90 14 ${h/2})">學分×難度負荷 →</text>
+      ${circles}
+    </svg>`;
+
+  const maxF = Math.max(60, ...state.courses.map(c => c.focusMins));
+  const svgH = Math.max(140, state.courses.length * 44 + 20);
+  const bars = state.courses.map((c, i) => {
+    const bw = Math.max(6, (c.focusMins / maxF) * 240);
+    const y = 14 + i * 42;
+    return `<text x="4" y="${y + 18}" font-size="12" fill="${txtCol}" font-weight="600">${c.name.slice(0,7)}</text>
+            <rect x="115" y="${y + 4}" width="${bw}" height="22" rx="6" fill="${priCol}"/>
+            <text x="${122 + bw}" y="${y + 19}" font-size="12" fill="${txtCol}" font-weight="700">${c.focusMins}m</text>`;
+  }).join('');
+  document.getElementById('barChart').innerHTML = `<svg viewBox="0 0 420 ${svgH}">${bars}</svg>`;
+
+  const vals = state.courses.map(c => c.focusMins).sort((a, b) => a - b);
+  if (vals.length) {
+    const q = p => vals[Math.floor((vals.length - 1) * p)];
+    const mean = vals.reduce((a, b) => a + b, 0) / vals.length;
+    const sd = Math.round(Math.sqrt(vals.reduce((s, v) => s + Math.pow(v - mean, 2), 0) / vals.length));
+    const iqr = q(0.75) - q(0.25);
+    document.getElementById('statsSummary').innerHTML = `
+      <strong>📐 五數綜合與偏科診斷：</strong> Min=${vals[0]}m ｜ Q1=${q(0.25)}m ｜ Median=${q(0.5)}m ｜ Q3=${q(0.75)}m ｜ Max=${vals[vals.length-1]}m<br>
+      四分位距 IQR = <strong>${iqr}m</strong> ｜ 科目投入標準差 σ = <strong>${sd}m</strong>（${sd > 45 ? '⚠️ 偵測到偏科傾向，建議分配時間給低時數科目' : '✅ 各科時間分配均衡穩定'}）`;
+  }
+}
+
+let timerSec = 1500, timerId = null;
+function changePomoDuration() {
+  if (timerId) { clearInterval(timerId); timerId = null; document.getElementById('startPomoBtn').textContent = '▶ 開始專注'; }
+  timerSec = (+document.getElementById('pomoMode').value) * 60;
+  updateTimerText();
+}
+function updateTimerText() {
+  const m = String(Math.floor(timerSec / 60)).padStart(2, '0');
+  const s = String(timerSec % 60).padStart(2, '0');
+  document.getElementById('timerDisplay').textContent = `${m}:${s}`;
+}
+function toggleTimer() {
+  const btn = document.getElementById('startPomoBtn');
+  if (timerId) {
+    clearInterval(timerId); timerId = null; btn.textContent = '▶ 繼續專注';
+  } else {
+    btn.textContent = '⏸ 暫停';
+    timerId = setInterval(() => {
+      timerSec--;
+      updateTimerText();
+      if (timerSec <= 0) { clearInterval(timerId); timerId = null; btn.textContent = '▶ 開始專注'; completePomoEarly(); }
+    }, 1000);
+  }
+}
+function resetTimer() { changePomoDuration(); }
+function completePomoEarly() {
+  const cid = document.getElementById('pomoCourse').value;
+  const c = state.courses.find(x => x.id === cid) || state.courses[0];
+  if (!c) return showToast('請先新增科目');
+  historyStack.push(JSON.stringify(state));
+  const mins = +document.getElementById('pomoMode').value || 25;
+  c.focusMins += mins;
+  state.xp += 50;
+  changePomoDuration();
+  addLog(`番茄鐘完成：${c.name} +${mins} 分鐘 (+50 XP)`);
+  saveState(false, `🎉 專注達成！${c.name} +${mins}m & +50 XP`);
+}
+
+let audioCtx = null, noiseSource = null, gainNode = null;
+function setNoise(mode) {
+  ['off', 'rain', 'space'].forEach(k => document.getElementById('noise-' + k).classList.toggle('primary', k === mode));
+  if (noiseSource) { try { noiseSource.stop(); } catch(e){} noiseSource.disconnect(); noiseSource = null; }
+  if (mode === 'off') return;
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+  const bufferSize = audioCtx.sampleRate * 2;
+  const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+  const data = buffer.getChannelData(0);
+  let lastOut = 0;
+  for (let i = 0; i < bufferSize; i++) {
+    const white = Math.random() * 2 - 1;
+    data[i] = (lastOut + 0.02 * white) / 1.02;
+    lastOut = data[i];
+    data[i] *= 3.2;
+  }
+  noiseSource = audioCtx.createBufferSource();
+  noiseSource.buffer = buffer;
+  noiseSource.loop = true;
+  const filter = audioCtx.createBiquadFilter();
+  filter.type = 'lowpass';
+  filter.frequency.value = mode === 'rain' ? 950 : 260;
+  gainNode = audioCtx.createGain();
+  gainNode.gain.value = (+document.getElementById('noiseVol').value) / 200;
+  noiseSource.connect(filter);
+  filter.connect(gainNode);
+  gainNode.connect(audioCtx.destination);
+  noiseSource.start();
+}
+function updateVolume(val) { if (gainNode) gainNode.gain.value = val / 200; }
+
+function renderDossier() {
+  const totalFocus = state.courses.reduce((s, c) => s + c.focusMins, 0);
+  const avgRet = state.courses.length ? Math.round(state.courses.reduce((s, c) => s + calcCourseRetention(c), 0) / state.courses.length) : 60;
+  const totalReviews = state.courses.reduce((s, c) => s + c.chapters.reduce((a, ch) => a + ch.reviews, 0), 0);
+  const minDays = state.courses.length ? Math.min(...state.courses.map(c => c.examDays)) : 7;
+  const vals = state.courses.map(c => c.focusMins);
+  const mean = vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : 1;
+  const sd = vals.length ? Math.sqrt(vals.reduce((s, v) => s + Math.pow(v - mean, 2), 0) / vals.length) : 0;
+
+  const axes = [
+    { name: '專注續航', val: Math.min(98, Math.round(totalFocus / 6.5)) },
+    { name: '記憶留存', val: avgRet },
+    { name: '死線防禦', val: Math.min(96, Math.max(40, minDays * 8 + 42)) },
+    { name: '科目均衡', val: Math.max(35, Math.min(96, Math.round(100 - sd * 0.7))) },
+    { name: '複習頻率', val: Math.min(98, 35 + totalReviews * 7) },
+    { name: '硬課抗壓', val: Math.min(97, Math.round(50 + (state.xp / 18))) }
+  ];
+  const avgScore = Math.round(axes.reduce((s, a) => s + a.val, 0) / 6);
+  const rank = avgScore >= 85 ? 'S 級傳奇卷哥卷姐' : (avgScore >= 72 ? 'A 級戰術學霸' : 'B 級穩健挑戰者');
+  const lv = Math.floor(state.xp / 100) + 1;
+  document.getElementById('rpgRankBadge').textContent = `綜合評級：${rank} (${avgScore} 分)`;
+  document.getElementById('rpgTitle').textContent = `Lv.${lv} 數位戰術指揮官`;
+  document.getElementById('rpgXpText').textContent = `總經驗值：${state.xp} XP（升至 Lv.${lv+1} 還需 ${100 - (state.xp % 100)} XP）`;
+  document.getElementById('rpgXpBar').style.width = `${state.xp % 100}%`;
+
+  const cx = 180, cy = 148, R = 94;
+  const strokeCol = state.theme === 'cyber' ? '#334155' : '#cbd5e1';
+  const txtCol = state.theme === 'cyber' ? '#e2e8f0' : '#1e2923';
+  const priCol = state.theme === 'cyber' ? '#06b6d4' : '#2d6a4f';
+  let webs = [0.33, 0.66, 1].map(scale => {
+    const pts = axes.map((_, i) => {
+      const ang = -Math.PI / 2 + (i * 2 * Math.PI / 6);
+      return `${cx + R * scale * Math.cos(ang)},${cy + R * scale * Math.sin(ang)}`;
+    }).join(' ');
+    return `<polygon points="${pts}" fill="none" stroke="${strokeCol}" stroke-width="1"/>`;
+  }).join('');
+  const dataPts = axes.map((a, i) => {
+    const ang = -Math.PI / 2 + (i * 2 * Math.PI / 6);
+    const r = R * (a.val / 100);
+    return `${cx + r * Math.cos(ang)},${cy + r * Math.sin(ang)}`;
+  }).join(' ');
+  const labels = axes.map((a, i) => {
+    const ang = -Math.PI / 2 + (i * 2 * Math.PI / 6);
+    const lx = cx + (R + 34) * Math.cos(ang), ly = cy + (R + 22) * Math.sin(ang);
+    return `<text x="${lx}" y="${ly}" text-anchor="middle" font-size="11.5" font-weight="700" fill="${txtCol}">${a.name} ${a.val}</text>`;
+  }).join('');
+  document.getElementById('radarSvgWrap').innerHTML = `<svg viewBox="0 0 360 296">${webs}<polygon points="${dataPts}" fill="${priCol}" fill-opacity="0.32" stroke="${priCol}" stroke-width="2.5"/>${labels}</svg>`;
+
+  document.getElementById('radarMetricsList').innerHTML = axes.map(a => `
+    <div style="margin-bottom:9px;">
+      <div style="display:flex; justify-content:space-between; font-size:0.83rem;"><strong>${a.name}</strong><span>${a.val} / 100</span></div>
+      <div class="progress-wrap"><div class="progress-bar" style="width:${a.val}%; background:var(--primary)"></div></div>
+    </div>`).join('');
+  const weakest = [...axes].sort((a, b) => a.val - b.val)[0];
+  document.getElementById('aiAdviceBox').innerHTML = `<strong>🤖 戰術診斷建議：</strong>目前六維中最需補強的指標為「<strong>${weakest.name} (${weakest.val}分)</strong>」。建議前往「艾賓浩斯記憶板」優先消除珊瑚紅預警章節，或啟動 25 分鐘番茄鐘拉升續航力！`;
+}
+
+let wheelAngle = 0, spinning = false;
+function drawWheel() {
+  const canvas = document.getElementById('wheelCanvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  ctx.save();
+  ctx.clearRect(0, 0, 600, 600);
+  ctx.scale(2, 2);
+  if (!state.courses.length) { ctx.restore(); return; }
+  const weights = state.courses.map(c => calcPriority(c));
+  const total = weights.reduce((a, b) => a + b, 0) || 1;
+  const palette = ['#2d6a4f', '#06b6d4', '#f59e0b', '#8b5cf6', '#ef4444', '#10b981'];
+  let start = wheelAngle;
+  state.courses.forEach((c, i) => {
+    const slice = (weights[i] / total) * Math.PI * 2;
+    ctx.beginPath();
+    ctx.moveTo(150, 150);
+    ctx.arc(150, 150, 132, start, start + slice);
+    ctx.closePath();
+    ctx.fillStyle = palette[i % palette.length];
+    ctx.fill();
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.save();
+    ctx.translate(150, 150);
+    ctx.rotate(start + slice / 2);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 12px -apple-system, BlinkMacSystemFont, sans-serif';
+    ctx.textAlign = 'right';
+    ctx.fillText(c.name.slice(0, 7), 120, 4);
+    ctx.restore();
+    start += slice;
+  });
+  ctx.fillStyle = state.theme === 'cyber' ? '#fbbf24' : '#1e2923';
+  ctx.beginPath();
+  ctx.moveTo(150, 26); ctx.lineTo(140, 6); ctx.lineTo(160, 6); ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}
+
+function spinWheel() {
+  if (spinning || !state.courses.length) return;
+  spinning = true;
+  const startAng = wheelAngle;
+  const extra = Math.PI * 10 + Math.random() * Math.PI * 4;
+  const dur = 2400, t0 = performance.now();
+  function frame(now) {
+    const p = Math.min(1, (now - t0) / dur);
+    const ease = 1 - Math.pow(1 - p, 4);
+    wheelAngle = startAng + extra * ease;
+    drawWheel();
+    if (p < 1) requestAnimationFrame(frame);
+    else {
+      spinning = false;
+      const weights = state.courses.map(c => calcPriority(c));
+      const total = weights.reduce((a, b) => a + b, 0) || 1;
+      const rel = ((1.5 * Math.PI - (wheelAngle % (Math.PI * 2))) + Math.PI * 4) % (Math.PI * 2);
+      let acc = 0, winner = state.courses[0];
+      for (let i = 0; i < state.courses.length; i++) {
+        const sl = (weights[i] / total) * Math.PI * 2;
+        if (rel >= acc && rel < acc + sl) { winner = state.courses[i]; break; }
+        acc += sl;
+      }
+      const tasks = ['先精讀 1 個重點章節並按回血', '打開番茄鐘無干擾專注 25 分鐘', '手寫推導 2 題歷屆考古題'];
+      const task = tasks[Math.floor(Math.random() * tasks.length)];
+      document.getElementById('wheelResult').textContent = `🎯 抽中「${winner.name}」！破冰行動：${task}`;
+      addLog(`權重轉盤抽出：${winner.name}（${task}）`);
+      saveState(false);
+    }
+  }
+  requestAnimationFrame(frame);
+}
+
+function renderLogsAndSelect() {
+  const sel = document.getElementById('pomoCourse');
+  const cur = sel.value;
+  sel.innerHTML = state.courses.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+  if (cur && state.courses.some(c => c.id === cur)) sel.value = cur;
+  document.getElementById('eventLogBox').innerHTML = state.logs.map(l =>
+    `<div class="log-item"><span>${l.msg}</span><span style="color:var(--muted); white-space:nowrap;">${l.time}</span></div>`
+  ).join('');
+}
+
+function exportCSV() {
+  const rows = ['科目名稱,學分數,考前倒數天數,難度,累積專注分鐘,平均記憶留存率,搶救優先指數'];
+  state.courses.forEach(c => rows.push(`${c.name},${c.credits},${c.examDays},${c.diff},${c.focusMins},${calcCourseRetention(c)}%,${calcPriority(c)}`));
+  const blob = new Blob(['\uFEFF' + rows.join('\n')], { type: 'text/csv;charset=utf-8;' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'uniquest_report.csv'; a.click();
+}
+function exportJSON() {
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'uniquest_backup.json'; a.click();
+}
+function importJSON(e) {
+  const file = e.target.files[0]; if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    try {
+      const parsed = JSON.parse(ev.target.result);
+      if (parsed && Array.isArray(parsed.courses)) {
+        historyStack.push(JSON.stringify(state));
+        state = parsed;
+        document.documentElement.setAttribute('data-theme', state.theme || 'nordic');
+        saveState(false, '📂 JSON 備份檔匯入成功！');
+      }
+    } catch { showToast('檔案格式錯誤'); }
+  };
+  reader.readAsText(file);
+}
+
+function renderAll() {
+  renderKPIs(); renderMatrix(); renderMemory(); renderAnalytics(); renderDossier(); renderLogsAndSelect(); drawWheel();
+}
+
+(function init() {
+  try { state = JSON.parse(localStorage.getItem(STORAGE_KEY)); } catch {}
+  if (!state || !Array.isArray(state.courses)) state = getDemoState();
+  document.documentElement.setAttribute('data-theme', state.theme || 'nordic');
+  renderAll();
+})();
+</script>
+</body>
+</html>
